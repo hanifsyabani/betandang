@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { createHash } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { buildAccessHeatmap, buildStatisticsChart, buildStatisticsTrend, canShowComposition, getKecamatanSummary, getSheetRows, getStatisticsTrendRows } from "../src/lib/statistics";
 import type { StatisticsWorkbook } from "../src/types/statistics";
@@ -23,11 +22,12 @@ test("the general statistics and village list match all KCDA district sheets", (
   expect(statisticsOverviewCards.find((card) => card.id === "villages")?.value).toBe(242);
 });
 
-test("all 15 districts cover all 38 sheets and match the source workbook", async () => {
-  const hash = createHash("sha256").update(await Bun.file(new URL("../public/Data KCDA 2026.xlsx", import.meta.url)).bytes()).digest("hex");
+test("all 15 districts cover all 38 sheets and match the KCDA snapshot", () => {
+  expect(statisticsOverview.sha256).toMatch(/^[a-f0-9]{64}$/);
   expect(workbooks).toHaveLength(15);
   for (const book of workbooks) {
-    expect(book.sha256).toBe(hash);
+    expect(book.workbook).toBe(statisticsOverview.workbook);
+    expect(book.sha256).toBe(statisticsOverview.sha256);
     expect(book.sheets).toHaveLength(38);
     expect(new Set(book.sheets.map((sheet) => sheet.id)).size).toBe(38);
     for (const sheet of book.sheets) {
@@ -41,6 +41,11 @@ test("all 15 districts cover all 38 sheets and match the source workbook", async
       for (const row of sheet.rows) expect(row.values).toHaveLength(sheet.columns.length);
     }
   }
+});
+
+test("the KCDA directory excludes village heads highlighted as PJ or PLT", () => {
+  const rows = workbooks.flatMap((book) => book.sheets.find((sheet) => sheet.id === "1.3")!.rows);
+  expect(rows.some((row) => row.values[0] === "Dikecualikan (PJ/PLT)")).toBe(true);
 });
 
 test("administrative population and population projections remain separate", () => {

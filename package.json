@@ -6,6 +6,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
+    "sync:kcda": "bun scripts/sync-kcda.ts",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json",
     "test": "bun test",
     "test:desil": "bun test tests/desil-create.test.ts"

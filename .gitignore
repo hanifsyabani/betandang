@@ -6,3 +6,4 @@ dist
 *.log
 bun.lockb
 .statistics-check/
+/betandang-*.json

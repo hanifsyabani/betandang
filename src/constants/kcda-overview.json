@@ -1,6 +1,6 @@
 {
-  "workbook": "Data KCDA 2026.xlsx",
-  "sha256": "52d627879a616adc112fa78cbe1523f76ee47920dac2a685d00784fb1fdb719d",
+  "workbook": "Data KCDA 2026",
+  "sha256": "6f3f34d744aa288554443c139f77555253a2d94ce862d7845743d90350192102",
   "periods": {
     "population": "2026",
     "villages": "2025",

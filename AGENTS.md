@@ -15,7 +15,9 @@ Website development. Current implementation:
 
 - The Svelte frontend and client-side pages are available.
 - Public statistics, profile, contacts, and activity summaries reference BPS
-  sources. Local content is not automatically synchronized with those sources.
+  sources. KCDA snapshots are refreshed from the configured Google Sheets
+  spreadsheet with `bun run sync:kcda` before build. Other content is maintained
+  locally.
 - Service links lead to existing official BPS channels.
 - DTSEN forms use Zod validation and an Axios service for create only.
   All APIs, database access, Storage, and application management belong to Satu

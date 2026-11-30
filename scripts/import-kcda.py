@@ -1,13 +1,15 @@
-"""Convert the local KCDA workbook using only the Python standard library.
+"""Convert KCDA source tables to the dashboard's JSON files.
 
-Run from the repository root: python scripts/import-kcda.py
-The workbook is the source of truth. Missing markers and suspect counts stay raw.
+Use bun run sync:kcda for Google Sheets or run this script without arguments
+to import the archived Excel workbook. Missing markers and suspect counts stay raw.
 """
 
+import argparse
 import hashlib
 import json
 import math
 import re
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZipFile
@@ -90,9 +92,20 @@ def district_at(table, row):
 
 
 class Sheet:
-    def __init__(self, archive, path, strings):
+    def __init__(self, cells, highlighted):
+        self.cells, self.highlighted, self.merges = cells, highlighted, {}
+        self.height = max((row for row, _ in cells), default=0)
+        self.width = max((col for _, col in cells), default=0)
+
+    def merge(self, first_row, last_row, first_col, last_col):
+        for row in range(first_row, last_row + 1):
+            for col in range(first_col, last_col + 1):
+                self.merges[row, col] = (first_row, first_col)
+
+    @classmethod
+    def from_excel(cls, archive, path, strings, yellow_styles):
         root = ET.fromstring(archive.read(path))
-        self.cells, self.styles, self.merges = {}, {}, {}
+        cells, highlighted = {}, set()
         for cell in root.findall("s:sheetData/s:row/s:c", NS):
             col, row = re.fullmatch(r"([A-Z]+)(\d+)", cell.attrib["r"]).groups()
             key = (int(row), column_index(col))
@@ -105,15 +118,36 @@ class Sheet:
                 text = float(text)
                 if text.is_integer():
                     text = int(text)
-            self.cells[key] = text if text != "" else None
-            self.styles[key] = int(cell.attrib.get("s", 0))
-        self.height = max(row for row, _ in self.cells)
-        self.width = max(col for _, col in self.cells)
+            cells[key] = text if text != "" else None
+            if int(cell.attrib.get("s", 0)) in yellow_styles:
+                highlighted.add(key)
+        table = cls(cells, highlighted)
         for merge in root.findall("s:mergeCells/s:mergeCell", NS):
             a, b, c, d = re.fullmatch(r"([A-Z]+)(\d+):([A-Z]+)(\d+)", merge.attrib["ref"]).groups()
-            for row in range(int(b), int(d) + 1):
-                for col in range(column_index(a), column_index(c) + 1):
-                    self.merges[row, col] = (int(b), column_index(a))
+            table.merge(int(b), int(d), column_index(a), column_index(c))
+        return table
+
+    @classmethod
+    def from_google(cls, sheet):
+        cells, highlighted = {}, set()
+        for grid in sheet["data"]:
+            for row, row_data in enumerate(grid.get("rowData", []), grid.get("startRow", 0) + 1):
+                for col, cell in enumerate(row_data.get("values", []), grid.get("startColumn", 0) + 1):
+                    value = cell.get("effectiveValue", {})
+                    if "numberValue" in value:
+                        cells[row, col] = value["numberValue"]
+                    elif value:
+                        cells[row, col] = value.get("stringValue", cell.get("formattedValue"))
+                    if sheet["properties"]["title"] == "1.3" and col == 5:
+                        style = cell.get("userEnteredFormat", {})
+                        color = style.get("backgroundColorStyle", {}).get("rgbColor", style.get("backgroundColor", {}))
+                        if (color.get("red"), color.get("green"), color.get("blue", 0)) == (1, 1, 0):
+                            highlighted.add((row, col))
+        table = cls(cells, highlighted)
+        for merge in sheet.get("merges", []):
+            table.merge(merge.get("startRowIndex", 0) + 1, merge["endRowIndex"],
+                        merge.get("startColumnIndex", 0) + 1, merge["endColumnIndex"])
+        return table
 
     def get(self, row, col, merged=False):
         key = (row, col)
@@ -123,7 +157,7 @@ class Sheet:
         return clean(self.get(row, col, merged))
 
 
-def extract(archive):
+def excel_tables(archive):
     strings = ["".join(t.text or "" for t in si.findall(".//s:t", NS))
                for si in ET.fromstring(archive.read("xl/sharedStrings.xml")).findall("s:si", NS)]
     relations = {r.attrib["Id"]: r.attrib["Target"] for r in ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))}
@@ -131,12 +165,16 @@ def extract(archive):
     fills = styles.find("s:fills", NS)
     yellow_fills = {i for i, fill in enumerate(fills) if any(c.attrib.get("rgb", "").endswith("FFFF00") or c.attrib.get("indexed") == "6" for c in fill.findall(".//s:fgColor", NS))}
     yellow_styles = {i for i, style in enumerate(styles.find("s:cellXfs", NS)) if int(style.attrib.get("fillId", 0)) in yellow_fills}
+    for entry in ET.fromstring(archive.read("xl/workbook.xml")).findall("s:sheets/s:sheet", NS):
+        target = relations[entry.attrib["{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"]]
+        path = target.lstrip("/") if target.startswith("/") else "xl/" + target
+        yield entry.attrib["name"], Sheet.from_excel(archive, path, strings, yellow_styles)
+
+
+def extract(tables, source_name, source_hash):
     sheets = []
     comparison_area = None
-    for entry in ET.fromstring(archive.read("xl/workbook.xml")).findall("s:sheets/s:sheet", NS):
-        sheet_id = entry.attrib["name"]
-        target = relations[entry.attrib["{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"]]
-        table = Sheet(archive, target.lstrip("/") if target.startswith("/") else "xl/" + target, strings)
+    for sheet_id, table in tables:
         glossary = sheet_id.startswith("Daftar Singkatan")
         title, topic, unit = (sheet_id, "referensi", "") if glossary else SPECS[sheet_id]
         years = re.findall(r"20\d{2}(?:/20\d{2})?", table.text(1, 1).split("\n")[0])
@@ -148,7 +186,7 @@ def extract(archive):
             if re.match(r"Sumber\s*[/:]", line, re.I):
                 sheet["sources"].append(line)
         if not sheet["sources"]:
-            sheet["sources"] = ["Daftar singkatan dalam workbook Data KCDA 2026.xlsx."] if glossary else ["Sumber rinci belum tercantum pada sheet."]
+            sheet["sources"] = [f"Daftar singkatan dalam workbook {source_name}."] if glossary else ["Sumber rinci belum tercantum pada sheet."]
 
         def add(district, label, row_period, values, group="Utama", row_unit=None):
             record = dict(district=district, label=clean(label), period=str(row_period), group=group,
@@ -210,7 +248,7 @@ def extract(archive):
                 add(district, level, row_period, values, group)
             sheet["notes"] = ["Tabel utama, rincian madrasah, dan riwayat pendidikan ditampilkan terpisah agar angka yang berulang tidak dijumlahkan."]
             if sheet_id != "4.1.2":
-                sheet["notes"].append("Sebagian jumlah orang tersimpan sebagai angka pecahan di Excel. Nilai tersebut perlu verifikasi, tetap terlihat di tabel, dan tidak dipakai pada grafik. Pemisah ribuan tidak diasumsikan.")
+                sheet["notes"].append("Sebagian jumlah orang tersimpan sebagai angka pecahan di sumber. Nilai tersebut perlu verifikasi, tetap terlihat di tabel, dan tidak dipakai pada grafik. Pemisah ribuan tidak diasumsikan.")
         elif sheet_id.startswith("5.") and int(sheet_id.split(".")[1]) <= 7:
             columns(["Nilai"])
             header = 4
@@ -264,7 +302,7 @@ def extract(archive):
                 if sheet_id == "4.1.6":
                     period = "2025" if row < 249 else "2024"
                 values = [table.get(row, col) for col in range(5, 5 + count)]
-                if sheet_id == "1.3" and table.styles.get((row, 5)) in yellow_styles:
+                if sheet_id == "1.3" and (row, 5) in table.highlighted:
                     values[0] = "Dikecualikan (PJ/PLT)"
                 add(district, table.get(row, 4), period, values)
         else:
@@ -300,7 +338,7 @@ def extract(archive):
                 sheet["notes"] = ["Format baru menggabungkan TK/RA, SD/MI, dan jenjang sejenis. Rincian jenjang lama disajikan terpisah karena tidak boleh dijumlahkan dengan format baru."]
         sheet["periods"] = sorted({r["period"] for r in sheet["rows"]}, reverse=True) or [period]
         sheets.append(sheet)
-    return dict(workbook=SOURCE.name, sha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(), sheets=sheets), comparison_area
+    return dict(workbook=source_name, sha256=source_hash, sheets=sheets), comparison_area
 
 
 def general_comparisons(data, area):
@@ -380,28 +418,28 @@ def general_comparisons(data, area):
     return result
 
 
-if __name__ == "__main__":
-    with ZipFile(SOURCE) as archive:
-        data, comparison_area = extract(archive)
-    assert len(data["sheets"]) == 38, "Workbook sheet coverage changed; review the importer."
+def write_statistics(data, comparison_area):
+    expected_sheets = set(SPECS) | {"Daftar Singkatan Baru", "Daftar Singkatan lama"}
+    assert len(data["sheets"]) == len(expected_sheets) and {sheet["id"] for sheet in data["sheets"]} == expected_sheets, "KCDA sheet coverage changed; review the importer."
     for sheet in data["sheets"]:
         if sheet["kind"] not in ("withheld", "glossary"):
             assert {r["district"] for r in sheet["rows"]} == set(DISTRICTS.values()), sheet["id"]
         keys = [(r["district"], r["label"], r["period"], r["group"]) for r in sheet["rows"]]
         assert len(keys) == len(set(keys)), f"Duplicate rows in {sheet['id']}"
         assert all(len(r["values"]) == len(sheet["columns"]) for r in sheet["rows"]), sheet["id"]
-    OUTPUT.mkdir(exist_ok=True)
+    comparisons = general_comparisons(data, comparison_area)
     overview = {"workbook": data["workbook"], "sha256": data["sha256"],
                 "periods": {"population": "2026", "villages": "2025", "sls": "2025"},
                 "sources": {sheet["id"]: sheet["sources"] for sheet in data["sheets"]
                             if sheet["id"] in ("3.1", "2.2.3", "2.1.1")}, "districts": []}
+    outputs = {}
     for district in DISTRICTS.values():
         local = {**data, "district": district, "sheets": [
             {**sheet, "rows": [{k: v for k, v in row.items() if k != "district"}
                               for row in sheet["rows"] if row["district"] in (district, "*")]}
             for sheet in data["sheets"]
         ]}
-        (OUTPUT / f"{district}.json").write_text(json.dumps(local, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        outputs[OUTPUT / f"{district}.json"] = json.dumps(local, ensure_ascii=False, separators=(",", ":"))
         def rows_for(sheet_id, metric):
             return [row for sheet in local["sheets"] if sheet["id"] == sheet_id
                     for row in sheet["rows"] if row["period"] == overview["periods"][metric]]
@@ -415,7 +453,23 @@ if __name__ == "__main__":
         overview["districts"].append(dict(slug=district, population=total("3.1", "population", 2),
                                          villages=len(villages) if villages else None,
                                          sls=total("2.1.1", "sls", 1)))
-    (OUTPUT.parent / "kcda-overview.json").write_text(json.dumps(overview, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    comparisons = general_comparisons(data, comparison_area)
-    (OUTPUT.parent / "kcda-general.json").write_text(json.dumps(comparisons, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    outputs[OUTPUT.parent / "kcda-overview.json"] = json.dumps(overview, ensure_ascii=False, indent=2)
+    outputs[OUTPUT.parent / "kcda-general.json"] = json.dumps(comparisons, ensure_ascii=False, separators=(",", ":"))
+    OUTPUT.mkdir(exist_ok=True)
+    for path, content in outputs.items():
+        path.write_text(content + "\n", encoding="utf-8")
     print(f"Imported {len(data['sheets'])} sheets, {sum(len(s['rows']) for s in data['sheets'])} rows for {len(DISTRICTS)} districts to {OUTPUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--google-sheets", action="store_true", help="Read a Google Sheets API response from stdin.")
+    if parser.parse_args().google_sheets:
+        payload = sys.stdin.buffer.read()
+        source = json.loads(payload)
+        tables = ((sheet["properties"]["title"], Sheet.from_google(sheet)) for sheet in source["sheets"])
+        data, comparison_area = extract(tables, source["properties"]["title"], hashlib.sha256(payload).hexdigest())
+    else:
+        with ZipFile(SOURCE) as archive:
+            data, comparison_area = extract(excel_tables(archive), SOURCE.name, hashlib.sha256(SOURCE.read_bytes()).hexdigest())
+    write_statistics(data, comparison_area)

@@ -41,7 +41,8 @@ sesuai implementasi saat ini.
   memakai jadwal nasional yang tersedia dan menampilkan keadaan kosong jika
   belum ada agenda mendatang, dengan periode terdahulu ditandai selesai.
 - Indikator, profil, kontak, dan kegiatan publik merujuk sumber BPS yang
-  dicantumkan pada halaman. Konten disimpan lokal dan tidak diperbarui otomatis.
+  dicantumkan pada halaman. Konten disimpan lokal. Data KCDA diperbarui dengan
+  mengimpor Google Sheets sebelum build.
 - Tautan layanan mengarah ke kanal resmi BPS yang sudah tersedia.
 - Form DTSEN memakai Zod dan service Axios khusus create ke API Satu Portal.
   Tombol kirim membuka AlertDialog konfirmasi, tanpa tahap tinjauan. Setelah
@@ -55,10 +56,10 @@ sesuai implementasi saat ini.
 - Halaman `/login` menyediakan form email dan password tanpa pendaftaran.
   Form memvalidasi isian secara lokal dan menampilkan status autentikasi yang
   belum tersedia; form belum mengirim atau menyimpan kredensial.
-- Statistik per kecamatan menampilkan dashboard ECharts dari workbook lokal
-  `public/Data KCDA 2026.xlsx`. Semua 38 sheet tersedia pada 15 halaman
+- Statistik per kecamatan menampilkan dashboard ECharts dari hasil impor
+  Google Sheets Data KCDA 2026. Semua 38 sheet tersedia pada 15 halaman
   kecamatan, dilengkapi pencarian, filter topik, pilihan tabel/periode/indikator,
-  tabel nilai, dan unduhan sumber. Daftar singkatan disajikan sebagai referensi;
+  dan tabel nilai. Daftar singkatan disajikan sebagai referensi;
   sheet 1.1 dan 1.2 mengikuti catatan sumber bahwa datanya tidak digunakan.
   Layout dikelompokkan per topik dengan navigasi samping, grafik utama lebar,
   panel komposisi, dan direktori berbentuk tabel. Visualisasi memakai kolom,
@@ -68,8 +69,8 @@ sesuai implementasi saat ini.
 - Halaman Statistik & Data menampilkan ringkasan KCDA, peta interaktif, dan
   daftar kecamatan dengan pencarian. Sorotan peta dan daftar saling terhubung.
   Ringkasan penduduk administrasi (DKB Dukcapil Semester I 2026), desa/kelurahan,
-  dan SLS terkecil (2025) berasal dari agregasi seluruh kecamatan, disertai
-  periode dan unduhan workbook sumber. Luas wilayah tidak digunakan pada kartu
+  dan SLS terkecil (2025) berasal dari agregasi seluruh kecamatan dan ditampilkan
+  bersama periode masing-masing. Luas wilayah tidak digunakan pada kartu
   ringkasan peta karena sheet sumber ditandai tidak digunakan.
 - Bagian Chart umum membandingkan 15 kecamatan pada seluruh 13 sheet yang
   berakhiran `.1`, dengan pilihan indikator/tahun, urutan nilai, sorotan
@@ -102,7 +103,7 @@ sesuai implementasi saat ini.
 ## Struktur
 
 ```text
-public/              Aset statis, peta, sampul, dan workbook KCDA
+public/              Aset statis, peta, sampul, dan arsip Excel KCDA
 src/
   components/        Komponen halaman dan form
   constants/         Konten, data lokal, dan konfigurasi
@@ -114,7 +115,7 @@ src/
   App.svelte         State routing dan layout utama
   app.css            Token tema BPS dan utility bersama
   main.ts            Entry frontend
-scripts/             Importir workbook KCDA
+scripts/             Sinkronisasi dan pengolahan data KCDA
 tests/               Tes statistik, beranda, dan service DTSEN
 index.html           Entry HTML Vite
 package.json         Dependency dan perintah frontend
@@ -161,37 +162,43 @@ Notifikasi global memakai Sonner melalui `Toaster` di `App.svelte`. Pemanggilan
 
 ### Memperbarui Data Dashboard Kecamatan
 
-Workbook sumber berada di `public/Data KCDA 2026.xlsx`. Dashboard memakai
-hasil ekstraksi per kecamatan dalam `src/constants/kcda/`, yang dimuat
-sesuai halaman. Importir juga menghasilkan `src/constants/kcda-overview.json`
-untuk ringkasan umum, tanpa memuat seluruh tabel kecamatan di halaman peta.
-Data ringkas perbandingan untuk Chart umum dihasilkan sebagai
-`src/constants/kcda-general.json`; konfigurasi sorotannya berada di
-`src/constants/statistics-comparison.ts`.
-Konfigurasi tampilannya berada di `src/constants/statistics-overview.ts`.
-Setelah mengganti atau memperbaiki workbook, jalankan importir
-sebelum build (Python 3, tanpa paket tambahan):
+KCDA menggunakan Google Sheets yang ditentukan oleh `GOOGLE_SPREADSHEET_ID`.
+Isi variabel tersebut bersama `GOOGLE_CLIENT_EMAIL` dan `GOOGLE_PRIVATE_KEY`
+di `.env.local` atau environment CI. Google Sheets API harus aktif dan akun
+layanan harus memiliki akses baca ke spreadsheet. Format kunci PEM dapat
+memakai baris baru biasa atau karakter literal `\n`. Gunakan nama variabel
+tersebut tanpa prefiks `VITE_` agar kredensial tetap di proses sinkronisasi.
+
+Setelah mengubah data, jalankan perintah berikut dari root proyek. Sinkronisasi
+memakai Bun dan Python 3 tanpa paket tambahan.
 
 ```bash
-python scripts/import-kcda.py
-bun test tests/statistics.test.ts
-bun test tests/statistics-comparison.test.ts
-bun test tests/home.test.ts
+bun run sync:kcda
+bun test tests/statistics.test.ts tests/statistics-comparison.test.ts tests/home.test.ts
+bun run build
 ```
+
+Sinkronisasi memvalidasi cakupan tab dan kecamatan sebelum memperbarui
+`src/constants/kcda/`, `src/constants/kcda-overview.json`, dan
+`src/constants/kcda-general.json`. Beranda dan halaman statistik memakai
+hasil impor tersebut. Simpan berkas JSON yang diperbarui bersama perubahan
+repo agar build Vercel memakai data baru. Website membaca hasil sinkronisasi
+terakhir. Arsip `public/Data KCDA 2026.xlsx` masih bisa diimpor secara
+eksplisit dengan `python scripts/import-kcda.py`.
 
 Importir mempertahankan periode, nilai nol, penanda kosong, dan sumber pada tiap
 sheet. Tabel utama, rincian madrasah, dan riwayat pendidikan dipisahkan agar
 angka berulang tidak dijumlahkan. Satuan pohon, tangkai, dan luas dipisahkan.
 Angka pecahan pada jumlah orang tetap terlihat di tabel sebagai nilai yang perlu
 verifikasi dan tidak digrafikkan; importir tidak menebak pemisah ribuan pada sel
-numerik Excel. Nama kepala desa yang diberi sorotan kuning dikecualikan sesuai
+numerik. Nama kepala desa yang diberi sorotan kuning dikecualikan sesuai
 catatan PJ/PLT pada sumber.
 
 Penduduk administrasi pada sheet 3.1 bersumber dari DKB Dukcapil Semester I 2026,
 sedangkan sheet 3.2 memuat proyeksi penduduk BPS. Kedua basis data disajikan
 terpisah. Periode mengikuti blok dan kolom sumber, termasuk data pertanian 2021
-di luar rentang pada judul sheet. Tidak ada sinkronisasi otomatis atau klaim
-bahwa workbook ini merupakan publikasi resmi yang telah disahkan.
+di luar rentang pada judul sheet. Pembaruan data mengikuti waktu sinkronisasi
+dan deploy.
 
 ### Menjalankan Website
 
