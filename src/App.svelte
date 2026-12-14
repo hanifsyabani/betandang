@@ -55,6 +55,7 @@
         (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
       if (isLoginPage || !isSearchShortcut) return;
       event.preventDefault();
+      if (document.querySelector('[role="alertdialog"]')) return;
       searchDialogOpen = true;
     };
 

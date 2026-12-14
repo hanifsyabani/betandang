@@ -1,6 +1,6 @@
-import type { PageRoute } from "../types/prototype";
-import { desilMenuPath } from "./desil";
-import { contentSources } from "./prototype";
+import type { PageRoute } from "../types/prototype.ts";
+import { desilMenuPath } from "./desil.ts";
+import { contentSources } from "./prototype.ts";
 
 export const loginRoute: PageRoute = { path: "/login", label: "Login admin" };
 const visitorBookRoute: PageRoute = { path: "/buku-tamu", label: "Buku Tamu", hideFromNavbar: true };

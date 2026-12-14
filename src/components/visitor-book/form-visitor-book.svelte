@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { online } from "svelte/reactivity/window";
   import { z } from "zod";
   import { LoaderCircleIcon, SendIcon, Trash2Icon } from "lucide-svelte";
   import { Input } from "$lib/components/ui/input/index.js";
@@ -13,6 +14,7 @@
   import type { VisitorBookForm, VisitorBookReceipt } from "../../types/visitor-book";
 
   const configured = isVisitorBookConfigured();
+  const canSend = $derived(configured && online.current !== false);
   let form = $state<VisitorBookForm>({ ...emptyVisitorBookForm });
   let file = $state<File | undefined>();
   let fileInput = $state<HTMLInputElement | null>(null);
@@ -31,6 +33,10 @@
   const errors = $derived(Object.fromEntries(Object.keys(emptyVisitorBookForm).map((key) => [
     key, attempted ? serverErrors[key]?.[0] ?? fieldErrors[key as keyof VisitorBookForm]?.[0] ?? "" : ""
   ])) as Record<keyof VisitorBookForm, string>);
+
+  $effect(() => {
+    if (!canSend) confirmOpen = false;
+  });
 
   function markDirty() {
     requestId = null;
@@ -59,7 +65,7 @@
 
   async function requestSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (submitting || receipt || !configured) return;
+    if (submitting || receipt || !canSend) return;
     const element = event.currentTarget as HTMLFormElement;
     attempted = true;
     if (!validation.success || fileError) {
@@ -71,7 +77,7 @@
   }
 
   async function submitConfirmed() {
-    if (submitting || receipt || !configured || !validation.success || fileError) return;
+    if (submitting || receipt || !canSend || !validation.success || fileError) return;
     confirmOpen = false;
     submitting = true;
     submitError = "";
@@ -144,8 +150,13 @@
         {#if fileError || serverErrors.file?.[0]}<p id="visitor-file-error" class="text-sm font-semibold text-danger-text">{fileError || serverErrors.file?.[0]}</p>{/if}
       </div>
       {#if submitError}<p class="rounded-md bg-danger-light p-3 text-sm text-danger-text" role="alert">{submitError}</p>{/if}
+      {#if online.current === false}
+        <p id="visitor-offline" class="rounded-md bg-surface-strong p-3 text-sm text-body" role="status">
+          Pengiriman memerlukan internet. Biarkan halaman ini terbuka agar isian dan lampiran tetap tersedia.
+        </p>
+      {/if}
       <div class="flex justify-end border-t border-border-subtle pt-4">
-        <Button type="submit" bind:ref={submitButton} disabled={submitting || !configured} aria-describedby={!configured ? "visitor-service-unavailable" : undefined}>
+        <Button type="submit" bind:ref={submitButton} disabled={submitting || !canSend} aria-describedby={online.current === false ? "visitor-offline" : !configured ? "visitor-service-unavailable" : undefined}>
           {#if submitting}<LoaderCircleIcon class="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Menyimpan...{:else}<SendIcon class="size-4" aria-hidden="true" />Kirim{/if}
         </Button>
       </div>
@@ -160,7 +171,7 @@
     </AlertDialog.Header>
     <AlertDialog.Footer>
       <AlertDialog.Cancel>Batal</AlertDialog.Cancel>
-      <AlertDialog.Action onclick={submitConfirmed} disabled={submitting}>Ya</AlertDialog.Action>
+      <AlertDialog.Action onclick={submitConfirmed} disabled={submitting || !canSend}>Ya</AlertDialog.Action>
     </AlertDialog.Footer>
   </AlertDialog.Content>
 </AlertDialog.Root>

@@ -8,7 +8,7 @@ import type {
   ProfileHighlight,
   ServiceItem,
   StatisticCard
-} from "../types/prototype";
+} from "../types/prototype.ts";
 
 export const regencyName = "Kabupaten Musi Banyuasin";
 

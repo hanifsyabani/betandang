@@ -106,7 +106,7 @@ sesuai implementasi saat ini.
 ## Struktur
 
 ```text
-public/              Aset statis, peta, sampul, dan arsip Excel KCDA
+public/              Aset statis, manifest dan ikon PWA, peta, sampul, serta arsip Excel KCDA
 src/
   components/        Komponen halaman dan form
   constants/         Konten, data lokal, dan konfigurasi
@@ -118,7 +118,7 @@ src/
   App.svelte         State routing dan layout utama
   app.css            Token tema BPS dan utility bersama
   main.ts            Entry frontend
-scripts/             Sinkronisasi dan pengolahan data KCDA
+scripts/             Sinkronisasi KCDA dan pembuatan service worker PWA
 tests/               Tes statistik, beranda, dan service DTSEN
 index.html           Entry HTML Vite
 package.json         Dependency dan perintah frontend
@@ -160,6 +160,39 @@ Komponen shadcn berada di `src/lib/components/ui`; alias `$lib` dan konfigurasi
 `components.json` mendukung penambahan komponen dengan CLI dari root proyek.
 Notifikasi global memakai Sonner melalui `Toaster` di `App.svelte`. Pemanggilan
 `showToast` yang sudah ada tetap tersedia dan kini menggunakan `svelte-sonner`.
+
+## Instalasi dan akses offline Betandang
+
+Pada kunjungan online pertama, pengunjung dapat memilih **Pasang** atau
+**Nanti**. Tombol **Install APK** di menu seluler membuka pemasangan PWA
+lewat browser. Tidak ada berkas APK yang diunduh dari situs ini.
+Jika dialog bawaan belum tersedia, aplikasi menampilkan petunjuk pemasangan.
+Di iPhone atau iPad, gunakan menu **Bagikan** di Safari lalu **Tambah ke
+Layar Utama**. Ajakan disembunyikan saat aplikasi berjalan dalam mode mandiri.
+
+| Bagian | Saat offline |
+| --- | --- |
+| Beranda, Statistik & Data, Kegiatan | Menampilkan salinan publik dari build terakhir yang berhasil disimpan, termasuk data 15 kecamatan. |
+| Peta kecamatan | Menggunakan GeoJSON yang telah berhasil dimuat dan divalidasi di perangkat. |
+| DTSEN Internal dan Buku Tamu | Formulir dapat diisi. Pengiriman memerlukan koneksi dan konfirmasi pengguna. |
+| DTSEN External | Tautan dinonaktifkan sampai koneksi kembali. |
+
+Isian dan lampiran hanya bertahan selama formulir tetap terbuka. Aplikasi
+tidak menyimpan isian, dokumen, atau respons API di cache offline dan tidak
+mengantrekan pengiriman. Tautan ke situs lain membutuhkan internet.
+
+Saat build, `scripts/pwa.ts` menghasilkan `dist/sw.js` dari
+`scripts/service-worker.ts`. Setiap versi menyimpan satu set aset publik
+lengkap. Versi baru aktif setelah semua tab dan jendela versi lama ditutup,
+sehingga pembaruan tidak memuat ulang formulir yang sedang diisi. Peta
+disimpan terpisah setelah pertama kali dimuat. Jika data situs dihapus,
+kunjungi kembali Betandang dan buka peta saat online.
+
+Uji dengan `bun run build` lalu `bun run preview` di localhost atau gunakan
+deployment HTTPS. Service worker hanya didaftarkan pada build produksi.
+Tunggu sampai service worker aktif, putuskan jaringan, lalu muat ulang
+`/statistik-data/kecamatan/sekayu` dan `/kegiatan`. Periksa juga bahwa
+tombol kirim pada kedua formulir tetap nonaktif saat offline.
 
 ## Perintah
 

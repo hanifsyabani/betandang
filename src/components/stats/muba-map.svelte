@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import { onMount } from "svelte";
+  import { online } from "svelte/reactivity/window";
   import * as echarts from "echarts/core";
   import { MapChart } from "echarts/charts";
   import { TooltipComponent } from "echarts/components";
@@ -13,15 +14,11 @@
     formatKecamatanName,
     getKecamatanRouteByGeoName,
     mubaKecamatanRoutes,
-    mubaMapGeoJsonPath,
     mubaMapName
   } from "../../constants/maps";
   import { statisticsDistricts, statisticsOverview } from "../../constants/statistics-overview";
+  import { loadKecamatanMap } from "../../lib/kecamatan-map";
   import type { MubaMapProps } from "../../types/components";
-
-  type KecamatanGeoJson = {
-    features?: Array<{ properties?: { nmkec?: string } }>;
-  };
 
   type MapEventParams = {
     name?: string;
@@ -81,15 +78,11 @@
 
     async function renderMap() {
       try {
-        const response = await fetch(mubaMapGeoJsonPath);
-        if (!response.ok) throw new Error("GeoJSON tidak dapat dimuat.");
-
-        const geoJson = (await response.json()) as KecamatanGeoJson;
-        if (!geoJson.features?.length) throw new Error("GeoJSON tidak berisi wilayah kecamatan.");
+        const geoJson = await loadKecamatanMap();
         if (disposed) return;
 
         if (!isMubaMapRegistered) {
-          echarts.registerMap(mubaMapName, geoJson as Parameters<typeof echarts.registerMap>[1]);
+          echarts.registerMap(mubaMapName, geoJson);
           isMubaMapRegistered = true;
         }
         const theme = getComputedStyle(mapElement);
@@ -191,10 +184,18 @@
       }
     }
 
-    renderMap();
+    function retryMap() {
+      if (mapStatus !== "error" || chart) return;
+      mapStatus = "loading";
+      void renderMap();
+    }
+
+    void renderMap();
+    window.addEventListener("online", retryMap);
 
     return () => {
       disposed = true;
+      window.removeEventListener("online", retryMap);
       resizeObserver?.disconnect();
       chart?.dispose();
       chart = null;
@@ -227,7 +228,10 @@
     {:else if mapStatus === "error"}
       <div class="absolute inset-0 grid content-center justify-items-center gap-3 bg-bps-orange-light p-5 text-center" role="status">
         <p class="text-sm font-semibold text-ink">Peta belum dapat dimuat</p>
-        <p class="max-w-xs text-xs leading-relaxed text-body">Anda tetap dapat membuka statistik melalui {compact ? "pilihan" : "daftar"} kecamatan. Muat ulang halaman untuk mencoba memuat peta kembali.</p>
+        <p class="max-w-xs text-xs leading-relaxed text-body">
+          {online.current === false ? "Sambungkan perangkat ke internet untuk memuat peta." : "Muat ulang halaman untuk mencoba kembali."}
+          Statistik tetap bisa dibuka melalui {compact ? "pilihan" : "daftar"} kecamatan.
+        </p>
       </div>
     {/if}
   </div>

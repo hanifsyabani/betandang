@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { Download, WifiOff } from "lucide-svelte";
+  import { online } from "svelte/reactivity/window";
+  import InstallApp from "../common/install-app.svelte";
   import { navItems } from "../../constants/navigation";
   import type { NavbarProps } from "../../types/components";
   import { interactive, menuTransition } from "../../lib/motion.svelte";
@@ -14,6 +17,8 @@
 
   let mobileMenuOpen = $state(false);
   let menuButton: HTMLButtonElement;
+  let installer: InstallApp;
+  let installed = $state(false);
 
   function handleNavClick(path: string) {
     navigate(path);
@@ -27,6 +32,8 @@
     );
   }
 </script>
+
+<InstallApp bind:this={installer} bind:installed />
 
 <svelte:window onkeydown={(event) => {
   if (event.key === "Escape" && mobileMenuOpen) {
@@ -142,7 +149,7 @@
     <nav
       id="mobile-navigation"
       transition:menuTransition
-      class="grid gap-1 border-t border-ink-line bg-ink px-4 pt-3.5 pb-4 xl:hidden"
+      class="grid max-h-[calc(100dvh-6rem)] gap-1 overflow-y-auto border-t border-ink-line bg-ink px-4 pt-3.5 pb-4 xl:hidden"
       aria-label="Navigasi seluler"
     >
       {#each navItems as item}
@@ -158,6 +165,26 @@
           {item.label}
         </a>
       {/each}
+      {#if !installed}
+        <button
+          type="button"
+          class="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-bps-sky-text px-3 text-sm font-bold text-inverse hover:bg-bps-sky-hover"
+          onclick={() => {
+            mobileMenuOpen = false;
+            menuButton.focus();
+            void installer.install();
+          }}
+        >
+          <Download class="size-4" aria-hidden="true" />
+          Install APK
+        </button>
+      {/if}
     </nav>
+  {/if}
+  {#if online.current === false}
+    <div class="mt-2 flex items-center justify-center gap-2 bg-bps-orange-light px-4 py-2 text-xs font-medium text-ink" role="status">
+      <WifiOff class="size-4 shrink-0" aria-hidden="true" />
+      Anda offline. Data yang ditampilkan berasal dari salinan terakhir.
+    </div>
   {/if}
 </nav>

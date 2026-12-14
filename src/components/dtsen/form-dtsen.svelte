@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
+  import { online } from "svelte/reactivity/window";
   import { z } from "zod";
   import {
     desilFileSchema,
@@ -23,6 +24,7 @@
   import { LoaderCircleIcon, SendIcon, Trash2Icon } from "lucide-svelte";
 
   const serviceConfigured = isDesilCreateConfigured();
+  const canSend = $derived(serviceConfigured && online.current !== false);
   let desilForm = $state<DesilForm>({ ...emptyDesilForm });
   let uploads = $state<UploadItem[]>(
     uploadDocuments.map((document) => ({ ...document, ...emptyUploadState })),
@@ -37,6 +39,10 @@
   let successPanel = $state<HTMLElement | null>(null);
   let submitButton = $state<HTMLElement | null>(null);
   let requestId: string | null = null;
+
+  $effect(() => {
+    if (!canSend) confirmOpen = false;
+  });
 
   const validation = $derived(desilFormSchema.safeParse(desilForm));
   const filesReady = $derived(
@@ -99,7 +105,7 @@
 
   async function requestSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (formSubmitting || successSubmission || !serviceConfigured) return;
+    if (formSubmitting || successSubmission || !canSend) return;
     const form = event.currentTarget as HTMLFormElement;
     submitAttempted = true;
 
@@ -112,7 +118,7 @@
   }
 
   async function submitConfirmed() {
-    if (formSubmitting || successSubmission || !serviceConfigured || !validation.success || !filesReady) return;
+    if (formSubmitting || successSubmission || !canSend || !validation.success || !filesReady) return;
     confirmOpen = false;
     formSubmitting = true;
     formSubmitError = "";
@@ -184,7 +190,7 @@
   {:else}
   {#if !serviceConfigured}
     <p id="desil-service-unavailable" class="rounded-md bg-surface-strong p-3 text-sm text-body" role="status">
-      Terjadi Kesalahan
+      Pengiriman pengajuan belum tersedia. Formulir belum terhubung ke layanan penyimpanan.
     </p>
   {/if}
   <fieldset class="contents" disabled={formSubmitting}>
@@ -378,10 +384,15 @@
       </p>
     {/if}
 
+    {#if online.current === false}
+      <p id="desil-offline" class="rounded-md bg-surface-strong p-3 text-sm text-body" role="status">
+        Pengiriman memerlukan internet. Biarkan halaman ini terbuka agar isian dan dokumen tetap tersedia.
+      </p>
+    {/if}
     <div
       class="flex flex-col-reverse gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:justify-end"
     >
-      <Button type="submit" bind:ref={submitButton} disabled={formSubmitting || !serviceConfigured} aria-describedby={!serviceConfigured ? "desil-service-unavailable" : undefined}>
+      <Button type="submit" bind:ref={submitButton} disabled={formSubmitting || !canSend} aria-describedby={online.current === false ? "desil-offline" : !serviceConfigured ? "desil-service-unavailable" : undefined}>
         {#if formSubmitting}
           <LoaderCircleIcon
             class="size-4 animate-spin motion-reduce:animate-none"
@@ -410,7 +421,7 @@
     </AlertDialog.Header>
     <AlertDialog.Footer>
       <AlertDialog.Cancel>Batal</AlertDialog.Cancel>
-      <AlertDialog.Action onclick={submitConfirmed} disabled={formSubmitting}>
+      <AlertDialog.Action onclick={submitConfirmed} disabled={formSubmitting || !canSend}>
         Ya, kirim pengajuan
       </AlertDialog.Action>
     </AlertDialog.Footer>

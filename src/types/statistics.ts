@@ -1,3 +1,12 @@
+export type KecamatanGeoJson = {
+  type: "FeatureCollection";
+  features: Array<{
+    type: "Feature";
+    properties: { nmkec: string };
+    geometry: { type: "Polygon"; coordinates: number[][][] } | { type: "MultiPolygon"; coordinates: number[][][][] };
+  }>;
+};
+
 export type StatisticsCell = number | string | null;
 
 export type StatisticsRow = {

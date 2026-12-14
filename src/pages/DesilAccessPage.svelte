@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowRight, ArrowUpRight, ClipboardCheck, UserRound } from "lucide-svelte";
+  import { online } from "svelte/reactivity/window";
   import HeaderPage from "../components/common/header-page.svelte";
   import { desilAccessItems as items } from "../constants/desil";
   import { toneClasses } from "../constants/styles";
@@ -23,16 +24,18 @@
   {#each items as item (item.to)}
     {@const Icon = icons[item.icon]}
     {@const Arrow = item.external ? ArrowUpRight : ArrowRight}
+    {@const unavailable = item.external && online.current === false}
     <a
       data-access-card={item.accent}
-      href={item.to}
-      target={item.external ? "_blank" : undefined}
+      href={unavailable ? undefined : item.to}
+      aria-disabled={unavailable || undefined}
+      target={item.external && !unavailable ? "_blank" : undefined}
       rel={item.external ? "noopener noreferrer" : undefined}
       onclick={item.external ? undefined : (event) => openInternalLink(event, item.to, navigate)}
       class={[
         "group @container relative isolate flex aspect-[1.92] min-h-44 w-full min-w-0 items-center overflow-hidden rounded-3xl",
         "border border-(--tone-border) bg-linear-to-br from-surface to-(--tone-light) shadow-sm",
-        "transition-[border-color,box-shadow] hover:border-(--tone-color) hover:shadow-md",
+        unavailable ? "cursor-not-allowed" : "transition-[border-color,box-shadow] hover:border-(--tone-color) hover:shadow-md",
         "focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-(--tone-text)",
         toneClasses[item.accent === "blue" ? "sky" : "orange"],
       ]}
@@ -44,10 +47,14 @@
         <span class="mt-1 text-[clamp(0.8125rem,3.25cqw,1rem)] font-medium wrap-anywhere text-body">
           {item.external ? new URL(item.to).hostname : "Pojok BPS Muba"}
         </span>
-        <span class="mt-[7cqw] inline-flex items-center gap-2 text-sm font-semibold text-(--tone-text) underline-offset-4 group-hover:underline group-focus-visible:underline">
-          {item.external ? "Buka di tab baru" : "Buka formulir"}
-          <Arrow class="size-5 shrink-0" aria-hidden="true" />
-        </span>
+        {#if unavailable}
+          <span class="mt-[7cqw] text-sm font-semibold text-(--tone-text)">Perlu internet</span>
+        {:else}
+          <span class="mt-[7cqw] inline-flex items-center gap-2 text-sm font-semibold text-(--tone-text) underline-offset-4 group-hover:underline group-focus-visible:underline">
+            {item.external ? "Buka di tab baru" : "Buka formulir"}
+            <Arrow class="size-5 shrink-0" aria-hidden="true" />
+          </span>
+        {/if}
       </span>
 
       <svg

@@ -1,5 +1,5 @@
-import type { DesilForm, UploadDocument, UploadItem } from "../types/desil";
-import type { SubmissionFilter } from "../types/prototype";
+import type { DesilForm, UploadDocument, UploadItem } from "../types/desil.ts";
+import type { SubmissionFilter } from "../types/prototype.ts";
 
 export const desilMenuPath = "/perbaikan-data-desil";
 export const desilInternalPath = `${desilMenuPath}/internal`;
