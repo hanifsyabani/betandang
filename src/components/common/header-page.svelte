@@ -41,7 +41,7 @@
       {title}
     </h1>
     {#if desc}
-      <p class="max-w-[65ch] text-sm leading-relaxed wrap-break-word text-balance text-body sm:text-base">{desc}</p>
+      <p class="max-w-[65ch] text-sm leading-relaxed wrap-break-word text-balance text-body sm:text-[1rem]">{desc}</p>
     {/if}
   </div>
 </header>

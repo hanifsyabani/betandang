@@ -61,7 +61,7 @@ export const portalNetworkCenter = { x: 450, y: 168 };
 export const portalTopics: PortalTopic[] = [
   { label: "Statistik & Data", icon: "chart-no-axes-combined", helper: "Data per kecamatan", tone: "sky", x: 135, y: 62, path: "/statistik-data" },
   { label: "PST BPS", icon: "database", helper: "Data & konsultasi", tone: "green", x: 765, y: 62, path: contentSources.pst, external: true },
-  { label: "DTSEN", icon: "file-text", helper: "Form perbaikan desil", tone: "orange", x: 135, y: 168, path: "/perbaikan-data-desil" },
+  { label: "DTSEN", icon: "file-text", helper: "Perbaikan desil", tone: "orange", x: 135, y: 168, path: "/perbaikan-data-desil" },
   { label: "Publikasi BPS", icon: "book-open", helper: "Katalog publikasi", tone: "sky", x: 765, y: 168, path: contentSources.publications, external: true },
   { label: "Kegiatan", icon: "calendar-days", helper: "Kalender sensus & survei", tone: "sky", x: 135, y: 274, path: "/kegiatan" },
   { label: "Pengaduan", icon: "file-text", helper: "Kanal pengaduan BPS", tone: "orange", x: 765, y: 274, path: contentSources.complaints, external: true },

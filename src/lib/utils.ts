@@ -1,5 +1,7 @@
+import { desilInternalPath } from "../constants/desil";
 import { isKecamatanStatisticsPath } from "../constants/maps";
-import { loginRoute, navItems } from "../constants/navigation";
+import { loginRoute, publicRoutes } from "../constants/navigation";
+import type { Navigate } from "../types/components";
 
 export { cn } from "cn";
 export type WithoutChild<T> = T extends { child?: unknown } ? Omit<T, "child"> : T;
@@ -7,13 +9,23 @@ export type WithoutChildren<T> = T extends { children?: unknown } ? Omit<T, "chi
 export type WithoutChildrenOrChild<T> = WithoutChildren<WithoutChild<T>>;
 export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?: U | null };
 
-  const validPaths = new Set([...navItems.map((item) => item.path), "/admin-dashboard", loginRoute.path]);
+const validPaths = new Set([
+  ...publicRoutes.map((route) => route.path),
+  desilInternalPath,
+  "/admin-dashboard",
+  loginRoute.path,
+]);
 
+export function normalizePath(path: string) {
+  const cleaned = path.replace(/\/+$/, "") || "/";
+  return validPaths.has(cleaned) || isKecamatanStatisticsPath(cleaned) ? cleaned : "/";
+}
 
-export  function normalizePath(path: string) {
-    const cleaned = path.replace(/\/+$/, "") || "/";
-    return validPaths.has(cleaned) || isKecamatanStatisticsPath(cleaned) ? cleaned : "/";
-  }
+export function openInternalLink(event: MouseEvent, path: string, navigate: Navigate) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  navigate(path);
+}
 
 export  function formatCurrentDate() {
     return `${new Intl.DateTimeFormat("id-ID", {

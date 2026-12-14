@@ -26,7 +26,7 @@ export const homeSpotlightMetrics: HomeSpotlightMetric[] = [
 export const homeServices: HomeService[] = [
   { id: "research", title: "Butuh data penelitian?", description: "Temukan data dan publikasi untuk referensi akademik, penelitian, dan perencanaan.", action: "Telusuri data", href: "/statistik-data", external: false, tone: "sky" },
   { id: "consultation", title: "Ingin konsultasi statistik?", description: "Diskusikan kebutuhan data, metadata, dan interpretasi statistik melalui PST BPS.", action: "Buka PST BPS", href: contentSources.pst, external: true, tone: "orange" },
-  { id: "desil", title: "Mengajukan perbaikan data DTSEN?", description: "Isi data pemohon dan unggah dokumen pengajuan. Penyimpanan bukan penetapan atau perubahan desil.", action: "Buka form pengajuan", href: "/perbaikan-data-desil", external: false, tone: "green" },
+  { id: "desil", title: "Mengajukan perbaikan data DTSEN?", description: "Isi data pemohon dan unggah dokumen pengajuan. Penyimpanan bukan penetapan atau perubahan desil.", action: "Pilih akses DTSEN", href: "/perbaikan-data-desil", external: false, tone: "green" },
 ];
 
 export const homePublications: HomePublication[] = [

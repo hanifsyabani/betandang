@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ArrowUpRightIcon, LogInIcon } from "lucide-svelte";
-  import { footerExternalLinks, footerServiceLinks, loginRoute, navItems } from "../../constants/navigation";
+  import { footerExternalLinks, footerServiceLinks, publicRoutes } from "../../constants/navigation";
   import {  footerContactInformation } from "../../constants/prototype";
   import type { NavigationProps } from "../../types/components";
 
@@ -29,8 +29,8 @@
     <nav aria-label="Navigasi footer">
       <h2 class="mb-4 text-base font-semibold hidden lg:block">Navigasi</h2>
       <ul class="grid gap-1 text-sm">
-        {#each navItems as item}
-          <li>
+        {#each publicRoutes as item}
+          <li class={footerServiceLinks.includes(item) ? "lg:hidden" : undefined}>
             <a
               href={item.path}
               class="inline-flex min-h-11 items-center py-2 transition-colors hover:text-inverse focus-visible:outline-inverse"

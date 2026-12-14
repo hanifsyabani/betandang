@@ -5,7 +5,7 @@
   import SearchDialog from "./components/common/search-dialog.svelte";
   import Footer from "./components/layout/footer.svelte";
   import Navbar from "./components/layout/navbar.svelte";
-  import { loginRoute, navItems } from "./constants/navigation";
+  import { loginRoute, publicRoutes } from "./constants/navigation";
   import NavBottom from "./components/layout/nav-bottom.svelte";
   import { formatCurrentDate, normalizePath } from "./lib/utils";
 
@@ -19,11 +19,11 @@
   const isLoginPage = $derived(currentPath === loginRoute.path);
 
   const activePage = $derived(
-    navItems.find(
+    publicRoutes.find(
       (item) =>
         currentPath === item.path ||
         (item.path !== "/" && currentPath.startsWith(`${item.path}/`)),
-    ) ?? navItems[0],
+    ) ?? publicRoutes[0],
   );
   const currentDate = formatCurrentDate();
 

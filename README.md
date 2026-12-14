@@ -30,7 +30,7 @@ sesuai implementasi saat ini.
   pengaturan saat halaman terbuka; fokus keyboard langsung menampilkan konten.
   Pencarian menggunakan dialog shadcn/Bits UI dengan fokus keyboard, penutupan
   lewat Escape, serta transisi buka/tutup.
-- Jaringan portal Beranda menyediakan akses Statistik & Data, form DTSEN, dan
+- Jaringan portal Beranda menyediakan akses Statistik & Data, menu DTSEN, dan
   kalender Kegiatan, serta tautan PST, Publikasi BPS, dan Pengaduan dari kanal
   yang sudah dicantumkan di proyek. Tautan eksternal membuka tab baru.
 - Beranda setelah jumbotron menampilkan Sekilas Musi Banyuasin, sorotan lima
@@ -43,7 +43,10 @@ sesuai implementasi saat ini.
 - Indikator, profil, kontak, dan kegiatan publik merujuk sumber BPS yang
   dicantumkan pada halaman. Konten disimpan lokal. Data KCDA diperbarui dengan
   mengimpor Google Sheets sebelum build.
-- Tautan layanan mengarah ke kanal resmi BPS yang sudah tersedia.
+- Halaman `/perbaikan-data-desil` menampilkan dua pilihan akses DTSEN.
+  **Internal** membuka formulir Pojok BPS Muba di `/perbaikan-data-desil/internal`.
+  **External** membuka `https://dtsen.mrxploit.my.id/` di tab baru tanpa
+  meneruskan data formulir. Tujuan kedua kartu diatur di `src/constants/desil.ts`.
 - Form DTSEN memakai Zod dan service Axios khusus create ke API Satu Portal.
   Tombol kirim membuka AlertDialog konfirmasi, tanpa tahap tinjauan. Setelah
   berhasil, form menampilkan ID penyimpanan dan pilihan membuat pengajuan baru.

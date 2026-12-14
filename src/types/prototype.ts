@@ -4,6 +4,7 @@ export type PageRoute = {
   path: string;
   label: string;
   shortLabel?: string;
+  hideFromNavbar?: boolean;
 };
 
 export type StatisticCard = {

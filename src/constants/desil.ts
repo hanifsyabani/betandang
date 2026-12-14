@@ -1,6 +1,26 @@
 import type { DesilForm, UploadDocument, UploadItem } from "../types/desil";
 import type { SubmissionFilter } from "../types/prototype";
 
+export const desilMenuPath = "/perbaikan-data-desil";
+export const desilInternalPath = `${desilMenuPath}/internal`;
+
+export const desilAccessItems = [
+  {
+    title: "Internal",
+    to: desilInternalPath,
+    icon: "user-round",
+    accent: "blue",
+    external: false,
+  },
+  {
+    title: "External",
+    to: "https://dtsen.mrxploit.my.id/",
+    icon: "clipboard-check",
+    accent: "orange",
+    external: true,
+  },
+] as const;
+
 export const DESIL_KECAMATAN = [
   "Sanga Desa", "Babat Toman", "Batanghari Leko", "Plakat Tinggi", "Lawang Wetan",
   "Sungai Keruh", "Jirak Jaya", "Sekayu", "Lais", "Sungai Lilin", "Keluang",
