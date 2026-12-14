@@ -80,6 +80,8 @@
 }
 
 :root {
+  --mobile-nav-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  --mobile-nav-clearance: calc(var(--mobile-nav-bottom) + 4.5rem);
   --radius: 0.5rem;
   --secondary: var(--color-bps-sky-light);
   --foreground: var(--color-ink);
@@ -104,7 +106,13 @@
 
 @layer base {
   html {
-    @apply scroll-smooth bg-base;
+    @apply scroll-smooth bg-base max-xl:scroll-pb-(--mobile-nav-clearance);
+  }
+
+  @media (pointer: coarse) {
+    body:has(main :is(input:not([type="file"]), textarea):focus) #mobile-navigation {
+      visibility: hidden;
+    }
   }
 
   body {

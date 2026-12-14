@@ -34,6 +34,11 @@ export type NavBottomProps = NavigationProps & {
   currentPath: string;
 };
 
+export type MobileNavigationProps = NavigationProps & {
+  currentPath: string;
+  onInstall?: () => void;
+};
+
 export type SearchDialogProps = NavigationProps & {
   open?: boolean;
 };

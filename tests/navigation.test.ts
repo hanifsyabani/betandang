@@ -1,8 +1,18 @@
 import { expect, test } from "bun:test";
 import { desilAccessItems, desilMenuPath } from "../src/constants/desil";
-import { footerServiceLinks, navItems, publicRoutes } from "../src/constants/navigation";
+import { footerServiceLinks, mobileNavItems, navItems, publicRoutes } from "../src/constants/navigation";
 import { searchItems } from "../src/constants/search";
-import { normalizePath } from "../src/lib/utils";
+import { isActivePath, normalizePath } from "../src/lib/utils";
+
+test("navigasi seluler mengikuti halaman utama dan rute turunannya", () => {
+  const paths = mobileNavItems.map(({ route }) => route.path);
+  expect(paths).toEqual(["/", desilMenuPath, "/kegiatan", "/statistik-data"]);
+  const active = (current: string) => paths.filter((path) => isActivePath(current, path));
+  for (const path of paths) expect(active(path)).toEqual([path]);
+  expect(active("/statistik-data/kecamatan/sekayu")).toEqual(["/statistik-data"]);
+  expect(active("/perbaikan-data-desil/internal")).toEqual([desilMenuPath]);
+  expect(active("/buku-tamu")).toEqual([]);
+});
 
 test("menu DTSEN membuka formulir Internal dan memisahkan tautan External", () => {
   expect(navItems.some((item) => item.path === desilMenuPath)).toBe(true);

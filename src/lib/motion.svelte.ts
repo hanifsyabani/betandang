@@ -97,11 +97,3 @@ export function pageFade(_node: Element): TransitionConfig {
     css: (t) => `opacity: ${t}`,
   };
 }
-
-export function menuTransition(_node: Element): TransitionConfig {
-  return {
-    duration: reducedMotion.current ? 0 : 180,
-    easing: ease,
-    css: (t) => `opacity: ${t}; transform: translateY(${(1 - t) * -6}px)`,
-  };
-}

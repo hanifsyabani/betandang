@@ -7,7 +7,7 @@
   import Navbar from "./components/layout/navbar.svelte";
   import { loginRoute, publicRoutes } from "./constants/navigation";
   import NavBottom from "./components/layout/nav-bottom.svelte";
-  import { formatCurrentDate, normalizePath } from "./lib/utils";
+  import { formatCurrentDate, isActivePath, normalizePath } from "./lib/utils";
 
   let currentPath = $state(
     normalizePath(
@@ -19,11 +19,7 @@
   const isLoginPage = $derived(currentPath === loginRoute.path);
 
   const activePage = $derived(
-    publicRoutes.find(
-      (item) =>
-        currentPath === item.path ||
-        (item.path !== "/" && currentPath.startsWith(`${item.path}/`)),
-    ) ?? publicRoutes[0],
+    publicRoutes.find((item) => isActivePath(currentPath, item.path)) ?? publicRoutes[0],
   );
   const currentDate = formatCurrentDate();
 
@@ -55,7 +51,7 @@
         (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
       if (isLoginPage || !isSearchShortcut) return;
       event.preventDefault();
-      if (document.querySelector('[role="alertdialog"]')) return;
+      if (document.querySelector('[role="alertdialog"], [role="dialog"]')) return;
       searchDialogOpen = true;
     };
 

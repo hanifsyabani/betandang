@@ -23,6 +23,10 @@ sesuai implementasi saat ini.
 ## Kondisi Implementasi
 
 - Frontend menggunakan Svelte dan routing di sisi klien.
+- Navigasi seluler menggunakan bilah ikon mengambang di bawah layar.
+  Empat tautan pertama membuka Beranda, Perbaikan DTSEN, Kegiatan, dan
+  Statistik & Data. Ikon paling kanan membuka menu dengan nama halaman.
+  Pencarian tersedia di bagian atas layar.
 - Animasi memakai API JavaScript dari `motion` melalui attachment Svelte:
   transisi halaman, kemunculan konten saat digulir, serta respons hover/tekan
   pada portal layanan dan tombol. Menu seluler memiliki transisi buka/tutup.
@@ -164,8 +168,9 @@ Notifikasi global memakai Sonner melalui `Toaster` di `App.svelte`. Pemanggilan
 ## Instalasi dan akses offline Betandang
 
 Pada kunjungan online pertama, pengunjung dapat memilih **Pasang** atau
-**Nanti**. Tombol **Install APK** di menu seluler membuka pemasangan PWA
-lewat browser. Tidak ada berkas APK yang diunduh dari situs ini.
+**Nanti**. Di ponsel, ketuk ikon paling kanan pada bilah bawah lalu
+**Install APK** untuk memasang PWA lewat browser. Tidak ada berkas APK
+yang diunduh dari situs ini.
 Jika dialog bawaan belum tersedia, aplikasi menampilkan petunjuk pemasangan.
 Di iPhone atau iPad, gunakan menu **Bagikan** di Safari lalu **Tambah ke
 Layar Utama**. Ajakan disembunyikan saat aplikasi berjalan dalam mode mandiri.

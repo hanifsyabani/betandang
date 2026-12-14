@@ -8,7 +8,7 @@
   let { navigate }: NavigationProps = $props();
 </script>
 
-<section class="home-hero border-b border-ink-line py-10 text-inverse sm:py-12 lg:pt-20 lg:pb-10 min-h-screen">
+<section class="home-hero min-h-screen border-b border-ink-line py-6 text-inverse min-[360px]:py-10 sm:py-12 lg:pt-20 lg:pb-10">
   <div class="pointer-events-none absolute inset-0" aria-hidden="true">
     <div class="home-hero-pattern absolute inset-0"></div>
     <svg class="absolute inset-0 h-full w-full opacity-60 sm:opacity-100" viewBox="0 0 1440 640" preserveAspectRatio="none">
@@ -19,13 +19,12 @@
       <path class="fill-none stroke-bps-sky/20" stroke-width="2" d="M-30 553 C29 612 67 643 114 652 M1470 552 C1369 543 1325 610 1270 652" />
     </svg>
   </div>
-  <div class="page-container relative z-1 grid justify-items-center gap-8 lg:gap-5">
+  <div class="page-container relative z-1 grid justify-items-center gap-4 min-[360px]:gap-8 lg:gap-5">
     <div class="w-full max-w-205 min-w-0 text-center">
       <h1 {@attach reveal()} class="text-balance text-4xl leading-[1.12] font-bold sm:text-5xl lg:text-6xl xl:text-7xl">Betan<span class="text-gambo-gold">dang</span></h1>
       <p {@attach reveal(0.08)} class="mx-auto mt-4 max-w-180 text-sm text-portal-body sm:text-base lg:text-lg">
         Beranda Terpadu Data dan Informasi Statistik
       </p>
-      
     </div>
 
     <PortalNetwork topics={portalTopics} {navigate} />

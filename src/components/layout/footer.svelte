@@ -7,7 +7,7 @@
   let { navigate }: NavigationProps = $props();
 </script>
 
-<footer class="bg-ink text-portal-body">
+<footer class="bg-ink text-portal-body max-xl:pb-(--mobile-nav-clearance)">
   <div class="border-b border-inverse/15" aria-hidden="true">
     <div class="page-container flex items-center justify-center gap-2 opacity-20 sm:gap-7 py-4 md:py-12 lg:gap-10 ">
       <img src="/logo.png" alt="" class="w-32 shrink-0 brightness-0 invert sm:w-24 lg:w-60"  />

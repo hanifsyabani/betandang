@@ -21,6 +21,10 @@ export function normalizePath(path: string) {
   return validPaths.has(cleaned) || isKecamatanStatisticsPath(cleaned) ? cleaned : "/";
 }
 
+export function isActivePath(currentPath: string, path: string) {
+  return currentPath === path || (path !== "/" && currentPath.startsWith(`${path}/`));
+}
+
 export function openInternalLink(event: MouseEvent, path: string, navigate: Navigate) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
